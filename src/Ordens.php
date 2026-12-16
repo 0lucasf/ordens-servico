@@ -1,0 +1,265 @@
+<?php
+
+/**
+ * Regras das ordens de serviço.
+ *
+ * O caminho normal: recebida -> em análise -> aguardando aprovação
+ * (com orçamento) -> em reparo -> pronta -> entregue com garantia.
+ * Cancelar pode de qualquer etapa antes da entrega, sempre com motivo:
+ * cliente que não aprova o orçamento não pode virar "sumiu da lista".
+ */
+class Ordens
+{
+    public const STATUS = [
+        'recebida'             => 'Recebida',
+        'em_analise'           => 'Em análise',
+        'aguardando_aprovacao' => 'Aguardando aprovação',
+        'em_reparo'            => 'Em reparo',
+        'pronta'               => 'Pronta p/ retirada',
+        'entregue'             => 'Entregue',
+        'cancelada'            => 'Cancelada',
+    ];
+
+    private const TRANSICOES = [
+        'recebida'             => ['em_analise', 'cancelada'],
+        'em_analise'           => ['aguardando_aprovacao', 'cancelada'],
+        'aguardando_aprovacao' => ['em_reparo', 'cancelada'],
+        'em_reparo'            => ['pronta', 'cancelada'],
+        'pronta'               => ['entregue', 'cancelada'],
+        'entregue'             => [],
+        'cancelada'            => [],
+    ];
+
+    public function __construct(private PDO $pdo)
+    {
+    }
+
+    public function ordem(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM ordens WHERE id = ?');
+        $stmt->execute([$id]);
+        $ordem = $stmt->fetch();
+        return $ordem ?: null;
+    }
+
+    public function historico(int $ordemId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM ordem_historico WHERE ordem_id = ? ORDER BY id'
+        );
+        $stmt->execute([$ordemId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Lista com filtro de status e busca (cliente, equipamento, telefone). */
+    public function ordens(?string $status, string $busca, bool $soAtrasadas = false): array
+    {
+        $where = [];
+        $params = [];
+        if ($status !== null && isset(self::STATUS[$status])) {
+            $where[] = 'status = ?';
+            $params[] = $status;
+        }
+        if ($soAtrasadas) {
+            // Atrasada: previsão passou e o equipamento ainda está na loja.
+            $where[] = "previsao IS NOT NULL AND previsao < CURDATE()
+                        AND status NOT IN ('entregue', 'cancelada')";
+        }
+        if ($busca !== '') {
+            $termo = '%' . escaparLike($busca) . '%';
+            $where[] = '(cliente LIKE ? OR equipamento LIKE ? OR telefone LIKE ?)';
+            array_push($params, $termo, $termo, $termo);
+        }
+
+        $sql = 'SELECT * FROM ordens'
+             . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+             . " ORDER BY FIELD(status, 'recebida', 'em_analise',
+                        'aguardando_aprovacao', 'em_reparo', 'pronta',
+                        'entregue', 'cancelada'),
+                          previsao IS NULL, previsao, id DESC
+                 LIMIT 200";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /** Contadores para a tela inicial. */
+    public function resumo(): array
+    {
+        $linhas = $this->pdo->query(
+            'SELECT status, COUNT(*) AS qtd FROM ordens GROUP BY status'
+        )->fetchAll();
+        $resumo = array_fill_keys(array_keys(self::STATUS), 0);
+        foreach ($linhas as $linha) {
+            $resumo[$linha['status']] = (int) $linha['qtd'];
+        }
+        $resumo['atrasadas'] = (int) $this->pdo->query(
+            "SELECT COUNT(*) FROM ordens
+              WHERE previsao IS NOT NULL AND previsao < CURDATE()
+                AND status NOT IN ('entregue', 'cancelada')"
+        )->fetchColumn();
+        return $resumo;
+    }
+
+    public function criar(array $dados): int
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO ordens
+                    (cliente, telefone, equipamento, defeito, previsao,
+                     garantia_dias, observacao)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $dados['cliente'], $dados['telefone'] ?: null,
+                $dados['equipamento'], $dados['defeito'],
+                $dados['previsao'], $dados['garantia_dias'],
+                $dados['observacao'] ?: null,
+            ]);
+            $id = (int) $this->pdo->lastInsertId();
+            $this->registrar($id, null, 'recebida', 'Equipamento recebido na loja');
+            $this->pdo->commit();
+            return $id;
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Edita dados, diagnóstico e valores. Depois de pronta, só o valor
+     * final ainda pode mudar (desconto na retirada, por exemplo);
+     * entregue ou cancelada não edita mais.
+     */
+    public function editar(int $id, array $dados): ?string
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare('SELECT status FROM ordens WHERE id = ? FOR UPDATE');
+            $stmt->execute([$id]);
+            $status = $stmt->fetchColumn();
+            if ($status === false) {
+                $this->pdo->rollBack();
+                return 'Ordem não encontrada.';
+            }
+            if (in_array($status, ['entregue', 'cancelada'], true)) {
+                $this->pdo->rollBack();
+                return 'Ordem ' . mb_strtolower(self::STATUS[$status]) . ' não pode ser editada.';
+            }
+            if ($status === 'pronta') {
+                $stmt = $this->pdo->prepare(
+                    'UPDATE ordens SET valor_final = ? WHERE id = ?'
+                );
+                $stmt->execute([$dados['valor_final'], $id]);
+            } else {
+                $stmt = $this->pdo->prepare(
+                    'UPDATE ordens
+                        SET cliente = ?, telefone = ?, equipamento = ?,
+                            defeito = ?, diagnostico = ?, orcamento = ?,
+                            valor_final = ?, previsao = ?, garantia_dias = ?,
+                            observacao = ?
+                      WHERE id = ?'
+                );
+                $stmt->execute([
+                    $dados['cliente'], $dados['telefone'] ?: null,
+                    $dados['equipamento'], $dados['defeito'],
+                    $dados['diagnostico'] ?: null, $dados['orcamento'],
+                    $dados['valor_final'], $dados['previsao'],
+                    $dados['garantia_dias'], $dados['observacao'] ?: null, $id,
+                ]);
+            }
+            $this->pdo->commit();
+            return null;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Muda o status respeitando o fluxo. Erro em texto, ou null se deu certo. */
+    public function mudarStatus(int $id, string $novo, ?string $motivo): ?string
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare('SELECT * FROM ordens WHERE id = ? FOR UPDATE');
+            $stmt->execute([$id]);
+            $ordem = $stmt->fetch();
+            if (!$ordem) {
+                $this->pdo->rollBack();
+                return 'Ordem não encontrada.';
+            }
+
+            $atual = $ordem['status'];
+            if (!in_array($novo, self::TRANSICOES[$atual] ?? [], true)) {
+                $this->pdo->rollBack();
+                return 'Ordem ' . mb_strtolower(self::STATUS[$atual])
+                     . ' não pode virar ' . mb_strtolower(self::STATUS[$novo] ?? $novo) . '.';
+            }
+            // Sem orçamento não tem o que o cliente aprovar.
+            if ($novo === 'aguardando_aprovacao'
+                && ($ordem['orcamento'] === null || (float) $ordem['orcamento'] <= 0)) {
+                $this->pdo->rollBack();
+                return 'Informe o valor do orçamento antes de pedir a aprovação do cliente.';
+            }
+            if ($novo === 'cancelada' && trim((string) $motivo) === '') {
+                $this->pdo->rollBack();
+                return 'Informe o motivo do cancelamento (ex.: cliente não aprovou o orçamento).';
+            }
+
+            $stmt = $this->pdo->prepare(
+                'UPDATE ordens
+                    SET status = ?,
+                        entregue_em = IF(? = \'entregue\', NOW(), entregue_em),
+                        valor_final = IF(? = \'pronta\' AND valor_final IS NULL,
+                                         orcamento, valor_final),
+                        motivo_cancelamento = IF(? = \'cancelada\', ?, motivo_cancelamento)
+                  WHERE id = ?'
+            );
+            $stmt->execute([$novo, $novo, $novo, $novo, $motivo, $id]);
+
+            $detalhe = match ($novo) {
+                'em_analise' => 'Aberto para diagnóstico',
+                'aguardando_aprovacao' => 'Orçamento de ' . reais((float) $ordem['orcamento'])
+                    . ' aguardando aprovação do cliente',
+                'em_reparo' => 'Cliente aprovou o orçamento',
+                'pronta' => 'Reparo concluído, aguardando retirada',
+                'entregue' => 'Entregue ao cliente, garantia de '
+                    . (int) $ordem['garantia_dias'] . ' dias',
+                'cancelada' => 'Cancelada: ' . trim((string) $motivo),
+                default => self::STATUS[$novo],
+            };
+            $this->registrar($id, $atual, $novo, $detalhe);
+            $this->pdo->commit();
+            return null;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Data em que a garantia acaba, para ordem já entregue. */
+    public static function garantiaAte(array $ordem): ?string
+    {
+        if (!$ordem['entregue_em']) {
+            return null;
+        }
+        $d = new DateTime($ordem['entregue_em']);
+        $d->modify('+' . (int) $ordem['garantia_dias'] . ' days');
+        return $d->format('Y-m-d');
+    }
+
+    private function registrar(int $ordemId, ?string $de, string $para, ?string $detalhe): void
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO ordem_historico (ordem_id, status_anterior, status_novo, detalhe)
+             VALUES (?, ?, ?, ?)'
+        );
+        $stmt->execute([$ordemId, $de, $para,
+            $detalhe !== null ? mb_substr($detalhe, 0, 255) : null]);
+    }
+}
