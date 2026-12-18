@@ -101,7 +101,7 @@ class Ordens
         return $resumo;
     }
 
-    public function criar(array $dados): int
+    public function criar(array $dados, ?string $usuario = null): int
     {
         $this->pdo->beginTransaction();
         try {
@@ -118,7 +118,7 @@ class Ordens
                 $dados['observacao'] ?: null,
             ]);
             $id = (int) $this->pdo->lastInsertId();
-            $this->registrar($id, null, 'recebida', 'Equipamento recebido na loja');
+            $this->registrar($id, null, 'recebida', 'Equipamento recebido na loja', $usuario);
             $this->pdo->commit();
             return $id;
         } catch (Throwable $e) {
@@ -180,7 +180,7 @@ class Ordens
     }
 
     /** Muda o status respeitando o fluxo. Erro em texto, ou null se deu certo. */
-    public function mudarStatus(int $id, string $novo, ?string $motivo): ?string
+    public function mudarStatus(int $id, string $novo, ?string $motivo, ?string $usuario = null): ?string
     {
         $this->pdo->beginTransaction();
         try {
@@ -231,7 +231,7 @@ class Ordens
                 'cancelada' => 'Cancelada: ' . trim((string) $motivo),
                 default => self::STATUS[$novo],
             };
-            $this->registrar($id, $atual, $novo, $detalhe);
+            $this->registrar($id, $atual, $novo, $detalhe, $usuario);
             $this->pdo->commit();
             return null;
         } catch (Throwable $e) {
@@ -253,13 +253,23 @@ class Ordens
         return $d->format('Y-m-d');
     }
 
-    private function registrar(int $ordemId, ?string $de, string $para, ?string $detalhe): void
+    /**
+     * Grava a troca no histórico com data/hora e quem fez. Se o cliente
+     * reclamar da demora, dá para mostrar quanto tempo a ordem ficou em
+     * cada etapa e quem mexeu nela — numa assistência com mais de uma
+     * pessoa no balcão, isso resolve a dúvida na hora.
+     */
+    private function registrar(int $ordemId, ?string $de, string $para,
+                               ?string $detalhe, ?string $usuario): void
     {
+        $usuario = trim((string) $usuario);
         $stmt = $this->pdo->prepare(
-            'INSERT INTO ordem_historico (ordem_id, status_anterior, status_novo, detalhe)
-             VALUES (?, ?, ?, ?)'
+            'INSERT INTO ordem_historico
+                (ordem_id, status_anterior, status_novo, detalhe, usuario)
+             VALUES (?, ?, ?, ?, ?)'
         );
         $stmt->execute([$ordemId, $de, $para,
-            $detalhe !== null ? mb_substr($detalhe, 0, 255) : null]);
+            $detalhe !== null ? mb_substr($detalhe, 0, 255) : null,
+            $usuario !== '' ? mb_substr($usuario, 0, 80) : null]);
     }
 }

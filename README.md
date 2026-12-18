@@ -24,8 +24,10 @@ quais estão atrasadas e quais estão prontas esperando retirada.
 - Previsão de entrega com alerta de atrasada no painel e na lista
 - Garantia calculada a partir da entrega: a ordem entregue mostra até
   quando vale e se ainda está na garantia
-- Histórico completo de cada ordem: quando entrou, quando aprovou,
-  quando ficou pronta, quando entregou
+- Histórico completo de cada ordem: cada troca de status fica gravada
+  com data, hora e o usuário que fez a troca — se o cliente reclamar
+  da demora, dá para mostrar quanto tempo a ordem ficou em cada etapa
+  e quem mexeu nela
 - Busca por cliente, equipamento ou telefone; filtro por status e
   só atrasadas
 - Login com `password_hash`, proteção CSRF, prepared statements e

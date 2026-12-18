@@ -22,7 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!isset(Ordens::STATUS[$novo])) {
         $erro = 'Ação inválida.';
     } else {
-        $erro = $ordens->mudarStatus($id, $novo, $motivo ?: null);
+        $erro = $ordens->mudarStatus($id, $novo, $motivo ?: null,
+            $_SESSION['usuario'] ?? null);
         if ($erro === null) {
             recado('Ordem #' . $id . ': ' . Ordens::STATUS[$novo] . '.');
             header('Location: ordem.php?id=' . $id);
@@ -127,7 +128,8 @@ require __DIR__ . '/_topo.php';
     <li>
         <strong><?= e(Ordens::STATUS[$h['status_novo']] ?? $h['status_novo']) ?></strong>
         <?= $h['detalhe'] ? '— ' . e($h['detalhe']) : '' ?>
-        <div class="quando"><?= e(horaBR($h['criado_em'])) ?></div>
+        <div class="quando"><?= e(horaBR($h['criado_em'])) ?><?=
+            !empty($h['usuario']) ? ' — por ' . e($h['usuario']) : '' ?></div>
     </li>
     <?php endforeach; ?>
 </ul>

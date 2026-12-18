@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
         } else {
-            $novoId = $ordens->criar($dados);
+            $novoId = $ordens->criar($dados, $_SESSION['usuario'] ?? null);
             recado('Ordem #' . $novoId . ' criada. Equipamento recebido.');
             header('Location: ordem.php?id=' . $novoId);
             exit;

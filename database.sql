@@ -1,6 +1,8 @@
 -- Ordens de serviço — banco MySQL/MariaDB
 -- Importe com: mysql -u root -p ordens_servico < database.sql
 -- Pode importar de novo sem duplicar os exemplos.
+-- Banco já existente, de antes do histórico guardar o usuário? Rode uma vez:
+-- ALTER TABLE ordem_historico ADD COLUMN usuario VARCHAR(80) NULL AFTER detalhe;
 
 CREATE TABLE IF NOT EXISTS usuarios (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -38,6 +40,9 @@ CREATE TABLE IF NOT EXISTS ordem_historico (
     status_anterior VARCHAR(30) NULL,
     status_novo VARCHAR(30) NOT NULL,
     detalhe VARCHAR(255) NULL,
+    -- Quem fez a troca de status (nome do usuário logado). Nulo nos
+    -- registros antigos, de antes desta coluna existir.
+    usuario VARCHAR(80) NULL,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_historico_ordem FOREIGN KEY (ordem_id)
         REFERENCES ordens (id) ON DELETE CASCADE
@@ -76,25 +81,25 @@ INSERT IGNORE INTO ordens
  320.00, NULL, 'em_analise', CURDATE() - INTERVAL 1 DAY, 90,
  'Urgente: tem mercadoria dentro', NOW() - INTERVAL 4 DAY, NULL);
 
-INSERT IGNORE INTO ordem_historico (id, ordem_id, status_anterior, status_novo, detalhe, criado_em) VALUES
-(1, 1, NULL, 'recebida', 'Equipamento recebido na loja', NOW() - INTERVAL 2 HOUR),
-(2, 2, NULL, 'recebida', 'Equipamento recebido na loja', NOW() - INTERVAL 1 DAY),
-(3, 2, 'recebida', 'em_analise', 'Aberto para diagnóstico', NOW() - INTERVAL 20 HOUR),
-(4, 2, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 280,00 aguardando aprovação do cliente', NOW() - INTERVAL 18 HOUR),
-(5, 3, NULL, 'recebida', 'Equipamento recebido na loja', NOW() - INTERVAL 2 DAY),
-(6, 3, 'recebida', 'em_analise', 'Aberto para diagnóstico', NOW() - INTERVAL 2 DAY),
-(7, 3, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 150,00 aguardando aprovação do cliente', NOW() - INTERVAL 1 DAY),
-(8, 3, 'aguardando_aprovacao', 'em_reparo', 'Cliente aprovou o orçamento', NOW() - INTERVAL 1 DAY),
-(9, 4, NULL, 'recebida', 'Equipamento recebido na loja', NOW() - INTERVAL 3 DAY),
-(10, 4, 'recebida', 'em_analise', 'Aberto para diagnóstico', NOW() - INTERVAL 3 DAY),
-(11, 4, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 190,00 aguardando aprovação do cliente', NOW() - INTERVAL 2 DAY),
-(12, 4, 'aguardando_aprovacao', 'em_reparo', 'Cliente aprovou o orçamento', NOW() - INTERVAL 2 DAY),
-(13, 4, 'em_reparo', 'pronta', 'Reparo concluído, aguardando retirada', NOW() - INTERVAL 5 HOUR),
-(14, 5, NULL, 'recebida', 'Equipamento recebido na loja', NOW() - INTERVAL 7 DAY),
-(15, 5, 'recebida', 'em_analise', 'Aberto para diagnóstico', NOW() - INTERVAL 7 DAY),
-(16, 5, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 80,00 aguardando aprovação do cliente', NOW() - INTERVAL 6 DAY),
-(17, 5, 'aguardando_aprovacao', 'em_reparo', 'Cliente aprovou o orçamento', NOW() - INTERVAL 6 DAY),
-(18, 5, 'em_reparo', 'pronta', 'Reparo concluído, aguardando retirada', NOW() - INTERVAL 5 DAY),
-(19, 5, 'pronta', 'entregue', 'Entregue ao cliente, garantia de 90 dias', NOW() - INTERVAL 5 DAY),
-(20, 6, NULL, 'recebida', 'Equipamento recebido na loja', NOW() - INTERVAL 4 DAY),
-(21, 6, 'recebida', 'em_analise', 'Aberto para diagnóstico', NOW() - INTERVAL 3 DAY);
+INSERT IGNORE INTO ordem_historico (id, ordem_id, status_anterior, status_novo, detalhe, usuario, criado_em) VALUES
+(1, 1, NULL, 'recebida', 'Equipamento recebido na loja', 'Dono da assistência', NOW() - INTERVAL 2 HOUR),
+(2, 2, NULL, 'recebida', 'Equipamento recebido na loja', 'Dono da assistência', NOW() - INTERVAL 1 DAY),
+(3, 2, 'recebida', 'em_analise', 'Aberto para diagnóstico', 'Dono da assistência', NOW() - INTERVAL 20 HOUR),
+(4, 2, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 280,00 aguardando aprovação do cliente', 'Dono da assistência', NOW() - INTERVAL 18 HOUR),
+(5, 3, NULL, 'recebida', 'Equipamento recebido na loja', 'Dono da assistência', NOW() - INTERVAL 2 DAY),
+(6, 3, 'recebida', 'em_analise', 'Aberto para diagnóstico', 'Dono da assistência', NOW() - INTERVAL 2 DAY),
+(7, 3, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 150,00 aguardando aprovação do cliente', 'Dono da assistência', NOW() - INTERVAL 1 DAY),
+(8, 3, 'aguardando_aprovacao', 'em_reparo', 'Cliente aprovou o orçamento', 'Dono da assistência', NOW() - INTERVAL 1 DAY),
+(9, 4, NULL, 'recebida', 'Equipamento recebido na loja', 'Dono da assistência', NOW() - INTERVAL 3 DAY),
+(10, 4, 'recebida', 'em_analise', 'Aberto para diagnóstico', 'Dono da assistência', NOW() - INTERVAL 3 DAY),
+(11, 4, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 190,00 aguardando aprovação do cliente', 'Dono da assistência', NOW() - INTERVAL 2 DAY),
+(12, 4, 'aguardando_aprovacao', 'em_reparo', 'Cliente aprovou o orçamento', 'Dono da assistência', NOW() - INTERVAL 2 DAY),
+(13, 4, 'em_reparo', 'pronta', 'Reparo concluído, aguardando retirada', 'Dono da assistência', NOW() - INTERVAL 5 HOUR),
+(14, 5, NULL, 'recebida', 'Equipamento recebido na loja', 'Dono da assistência', NOW() - INTERVAL 7 DAY),
+(15, 5, 'recebida', 'em_analise', 'Aberto para diagnóstico', 'Dono da assistência', NOW() - INTERVAL 7 DAY),
+(16, 5, 'em_analise', 'aguardando_aprovacao', 'Orçamento de R$ 80,00 aguardando aprovação do cliente', 'Dono da assistência', NOW() - INTERVAL 6 DAY),
+(17, 5, 'aguardando_aprovacao', 'em_reparo', 'Cliente aprovou o orçamento', 'Dono da assistência', NOW() - INTERVAL 6 DAY),
+(18, 5, 'em_reparo', 'pronta', 'Reparo concluído, aguardando retirada', 'Dono da assistência', NOW() - INTERVAL 5 DAY),
+(19, 5, 'pronta', 'entregue', 'Entregue ao cliente, garantia de 90 dias', 'Dono da assistência', NOW() - INTERVAL 5 DAY),
+(20, 6, NULL, 'recebida', 'Equipamento recebido na loja', 'Dono da assistência', NOW() - INTERVAL 4 DAY),
+(21, 6, 'recebida', 'em_analise', 'Aberto para diagnóstico', 'Dono da assistência', NOW() - INTERVAL 3 DAY);
