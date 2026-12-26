@@ -1,5 +1,7 @@
 # Ordens de serviço
 
+[![CI](https://github.com/0lucasf/ordens-servico/actions/workflows/ci.yml/badge.svg)](https://github.com/0lucasf/ordens-servico/actions/workflows/ci.yml)
+
 Controle de ordens de serviço para assistência técnica ou oficina
 pequena — celular, notebook, impressora, eletrodoméstico. É o caderno
 de papelada da bancada virando sistema: o equipamento entra, o cliente
@@ -13,6 +15,14 @@ A tela inicial mostra justamente isso: quantas ordens em cada etapa,
 quais estão atrasadas e quais estão prontas esperando retirada.
 
 É um projeto de estudo/portfólio, em PHP puro com MySQL, sem framework.
+
+
+## Telas
+
+Capturas reais do sistema rodando localmente, com os dados fictícios de exemplo do `database.sql`:
+
+![Painel com ordens por etapa, atrasadas e paradas](docs/screenshots/painel.png)
+![Lista de ordens com status e previsão](docs/screenshots/ordens.png)
 
 ## O que ele faz
 
@@ -84,3 +94,95 @@ database.sql    tabelas + exemplos
 - Não manda aviso automático no WhatsApp quando fica pronto — o telefone
   fica na ordem, mas o aviso ainda é manual.
 - Testado com PHP 8.3 e MariaDB 10.11.
+
+## Modelagem do banco
+
+```mermaid
+erDiagram
+    ORDENS ||--o{ ORDEM_HISTORICO : "troca de status"
+    USUARIOS { int id PK
+        string email UK
+        string senha }
+    ORDENS { int id PK
+        string cliente
+        string equipamento
+        decimal orcamento
+        decimal valor_final
+        string status
+        date previsao
+        int garantia_dias
+        datetime entregue_em }
+    ORDEM_HISTORICO { int id PK
+        int ordem_id FK
+        string status_anterior
+        string status_novo
+        string usuario }
+```
+
+## Regras de negócio e exemplo
+
+- **Fluxo sem pular etapa**: recebida → em análise → aguardando
+  aprovação → em reparo → pronta → entregue. Cancelar exige motivo e a
+  ordem não some da lista.
+- **Orçamento antes da aprovação**: não pede aprovação do cliente sem
+  valor; o valor final pode ser ajustado na retirada.
+- **Atrasada × parada**: atrasada é previsão de entrega vencida; parada é
+  2+ dias no mesmo status, contando da última troca no histórico (não da
+  entrada do aparelho). As duas aparecem no painel e como filtro.
+- **Garantia**: contada da entrega (`entregue_em + garantia_dias`); a
+  ordem entregue mostra até quando vale. Exemplo: entregue em 10/12 com
+  90 dias de garantia cobre até 10/03 do ano seguinte.
+- Cada troca de status grava histórico com data, hora e usuário.
+
+## Segurança e erros
+
+- Login com `password_verify` sobre hash bcrypt; a senha de exemplo do
+  `database.sql` é pública de propósito (dado fictício de estudo) e
+  **precisa ser trocada** antes de qualquer uso real.
+- Sessão com cookie `httponly`/`samesite=Lax`, regeneração do ID no login
+  e token CSRF nos formulários que gravam dados.
+- Consultas com prepared statements do PDO e saída escapada com
+  `htmlspecialchars` (sem brecha de XSS pelos campos de texto).
+- O `config.php` fica fora do Git pelo `.gitignore`. Para uso real, crie
+  um usuário MySQL/MariaDB próprio, só com acesso a este banco, em vez de
+  usar o `root` — em instalações Debian/Ubuntu o `root` do MariaDB usa
+  autenticação pelo socket do sistema e a conexão do PHP com
+  `root`/senha vazia é recusada (`Access denied for user 'root'@'localhost'`).
+- Validação é feita no servidor; quando uma regra recusa a operação, a
+  tela mostra o motivo e mantém o que foi digitado.
+
+## Backup e atualização de um banco existente
+
+O `database.sql` cria tabelas com `IF NOT EXISTS` e os exemplos só entram
+se ainda não existirem, então importar de novo não duplica os dados de
+exemplo — mas ele **não é ferramenta de migração**: mudança de estrutura
+num banco com dados reais deve ser um script de `ALTER TABLE` separado,
+testado antes numa cópia.
+
+Backup e restauração com as ferramentas oficiais:
+
+```bash
+mysqldump -u <usuario> -p ordens_servico > backup-AAAA-MM-DD.sql
+mysql -u <usuario> -p ordens_servico < backup-AAAA-MM-DD.sql   # restaura por cima: confira o banco alvo antes
+```
+
+Antes de qualquer atualização de estrutura: backup, teste do script numa
+cópia restaurada, e só então aplicação no banco em uso.
+
+## Testes
+
+Não há suíte automatizada ainda. O CI confere a sintaxe PHP (`php -l`) e
+importa o `database.sql` num MariaDB limpo (importar de novo não duplica
+os exemplos). Roteiro manual reproduzível:
+
+1. Entrar com o usuário de exemplo: o painel mostra ordens em cada etapa,
+   uma atrasada e as prontas esperando retirada.
+2. Abrir uma ordem e tentar pular uma etapa do fluxo: recusado.
+3. Avançar uma ordem com orçamento e conferir o histórico com usuário e
+   horário da troca.
+4. Abrir a ordem entregue do exemplo e conferir a data da garantia.
+
+## Licença e autoria
+
+Feito por Lucas França como projeto de estudo/portfólio. Licença MIT —
+veja o arquivo [LICENSE](LICENSE).
