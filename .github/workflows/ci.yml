@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  php-lint:
+    name: Sintaxe PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+      - name: php -l em todos os arquivos
+        run: |
+          find . -name '*.php' -not -name 'config.php' -print0 |
+            xargs -0 -n1 php -l
+
+  schema:
+    name: Importa database.sql no MariaDB 10.11
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Importar schema e exemplos (duas vezes, sem duplicar)
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS ordens_servico CHARACTER SET utf8mb4;"
+          mysql -h 127.0.0.1 -uroot -proot -D ordens_servico < database.sql
+          mysql -h 127.0.0.1 -uroot -proot -D ordens_servico < database.sql
+          mysql -h 127.0.0.1 -uroot -proot -N -e "SHOW TABLES FROM ordens_servico;"
