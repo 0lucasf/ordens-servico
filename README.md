@@ -22,6 +22,9 @@ quais estão atrasadas e quais estão prontas esperando retirada.
 - Orçamento obrigatório antes de pedir aprovação; valor final pode ser
   ajustado na retirada (desconto, peça mais barata que o previsto)
 - Previsão de entrega com alerta de atrasada no painel e na lista
+- Alerta de ordem parada: aberta há 2+ dias no mesmo status, contando
+  desde a última troca registrada no histórico (não desde a entrada do
+  aparelho), com seção no painel, coluna na lista e filtro "só paradas"
 - Garantia calculada a partir da entrega: a ordem entregue mostra até
   quando vale e se ainda está na garantia
 - Histórico completo de cada ordem: cada troca de status fica gravada

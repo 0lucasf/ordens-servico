@@ -20,6 +20,11 @@ class Ordens
         'cancelada'            => 'Cancelada',
     ];
 
+    // Ordem aberta sem mudar de status há este tanto de dias entra no
+    // alerta de parada: é o tempo desde a última troca no histórico,
+    // não desde a entrada do aparelho.
+    public const DIAS_PARADA_ALERTA = 2;
+
     private const TRANSICOES = [
         'recebida'             => ['em_analise', 'cancelada'],
         'em_analise'           => ['aguardando_aprovacao', 'cancelada'],
@@ -52,31 +57,43 @@ class Ordens
     }
 
     /** Lista com filtro de status e busca (cliente, equipamento, telefone). */
-    public function ordens(?string $status, string $busca, bool $soAtrasadas = false): array
+    public function ordens(?string $status, string $busca, bool $soAtrasadas = false, bool $soParadas = false): array
     {
         $where = [];
         $params = [];
         if ($status !== null && isset(self::STATUS[$status])) {
-            $where[] = 'status = ?';
+            $where[] = 'o.status = ?';
             $params[] = $status;
         }
         if ($soAtrasadas) {
             // Atrasada: previsão passou e o equipamento ainda está na loja.
-            $where[] = "previsao IS NOT NULL AND previsao < CURDATE()
-                        AND status NOT IN ('entregue', 'cancelada')";
+            $where[] = "o.previsao IS NOT NULL AND o.previsao < CURDATE()
+                        AND o.status NOT IN ('entregue', 'cancelada')";
+        }
+        if ($soParadas) {
+            $where[] = "o.status NOT IN ('entregue', 'cancelada')
+                        AND DATEDIFF(CURDATE(), DATE(COALESCE(h.ultima_mudanca, o.criado_em))) >= "
+                     . self::DIAS_PARADA_ALERTA;
         }
         if ($busca !== '') {
             $termo = '%' . escaparLike($busca) . '%';
-            $where[] = '(cliente LIKE ? OR equipamento LIKE ? OR telefone LIKE ?)';
+            $where[] = '(o.cliente LIKE ? OR o.equipamento LIKE ? OR o.telefone LIKE ?)';
             array_push($params, $termo, $termo, $termo);
         }
 
-        $sql = 'SELECT * FROM ordens'
+        // ultima_mudanca vem do histórico: é quando o status atual começou.
+        // Sem histórico (dado antigo), cai para a data de criação da ordem.
+        $sql = 'SELECT o.*, COALESCE(h.ultima_mudanca, o.criado_em) AS ultima_mudanca,
+                       DATEDIFF(CURDATE(), DATE(COALESCE(h.ultima_mudanca, o.criado_em))) AS dias_parada
+                  FROM ordens o
+                  LEFT JOIN (SELECT ordem_id, MAX(criado_em) AS ultima_mudanca
+                               FROM ordem_historico GROUP BY ordem_id) h
+                    ON h.ordem_id = o.id'
              . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-             . " ORDER BY FIELD(status, 'recebida', 'em_analise',
+             . " ORDER BY FIELD(o.status, 'recebida', 'em_analise',
                         'aguardando_aprovacao', 'em_reparo', 'pronta',
                         'entregue', 'cancelada'),
-                          previsao IS NULL, previsao, id DESC
+                          o.previsao IS NULL, o.previsao, o.id DESC
                  LIMIT 200";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -98,7 +115,23 @@ class Ordens
               WHERE previsao IS NOT NULL AND previsao < CURDATE()
                 AND status NOT IN ('entregue', 'cancelada')"
         )->fetchColumn();
+        $resumo['paradas'] = (int) $this->pdo->query(
+            "SELECT COUNT(*) FROM ordens o
+              LEFT JOIN (SELECT ordem_id, MAX(criado_em) AS ultima_mudanca
+                           FROM ordem_historico GROUP BY ordem_id) h
+                ON h.ordem_id = o.id
+              WHERE o.status NOT IN ('entregue', 'cancelada')
+                AND DATEDIFF(CURDATE(), DATE(COALESCE(h.ultima_mudanca, o.criado_em))) >= "
+            . self::DIAS_PARADA_ALERTA
+        )->fetchColumn();
         return $resumo;
+    }
+
+    /** Ordem aberta parada há dias demais no mesmo status? */
+    public static function parada(array $ordem): bool
+    {
+        return !in_array($ordem['status'], ['entregue', 'cancelada'], true)
+            && (int) ($ordem['dias_parada'] ?? 0) >= self::DIAS_PARADA_ALERTA;
     }
 
     public function criar(array $dados, ?string $usuario = null): int

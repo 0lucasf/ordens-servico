@@ -8,6 +8,7 @@ $ordens = new Ordens(conectar());
 $resumo = $ordens->resumo();
 $prontas = $ordens->ordens('pronta', '');
 $atrasadas = $ordens->ordens(null, '', true);
+$paradas = $ordens->ordens(null, '', false, true);
 
 $titulo = 'Painel';
 require __DIR__ . '/_topo.php';
@@ -34,6 +35,23 @@ require __DIR__ . '/_topo.php';
         <td><?= e($o['equipamento']) ?></td>
         <td><span class="selo <?= e($o['status']) ?>"><?= e(Ordens::STATUS[$o['status']]) ?></span></td>
         <td class="atrasada"><?= e(dataBR($o['previsao'])) ?></td>
+        <td><a class="botao pequeno" href="ordem.php?id=<?= (int) $o['id'] ?>">Abrir</a></td>
+    </tr>
+    <?php endforeach; ?>
+</table>
+<?php endif; ?>
+
+<?php if ($paradas): ?>
+<h2>⏸️ Paradas há <?= Ordens::DIAS_PARADA_ALERTA ?>+ dias no mesmo status (<?= count($paradas) ?>)</h2>
+<table>
+    <tr><th>#</th><th>Cliente</th><th>Equipamento</th><th>Status</th><th>Parada há</th><th></th></tr>
+    <?php foreach ($paradas as $o): ?>
+    <tr>
+        <td><?= (int) $o['id'] ?></td>
+        <td><strong><?= e($o['cliente']) ?></strong><br><small><?= e($o['telefone'] ?? '') ?></small></td>
+        <td><?= e($o['equipamento']) ?></td>
+        <td><span class="selo <?= e($o['status']) ?>"><?= e(Ordens::STATUS[$o['status']]) ?></span></td>
+        <td class="atrasada"><?= (int) $o['dias_parada'] ?> dias</td>
         <td><a class="botao pequeno" href="ordem.php?id=<?= (int) $o['id'] ?>">Abrir</a></td>
     </tr>
     <?php endforeach; ?>
