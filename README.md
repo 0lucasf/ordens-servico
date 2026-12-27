@@ -162,8 +162,13 @@ testado antes numa cópia.
 Backup e restauração com as ferramentas oficiais:
 
 ```bash
-mysqldump -u <usuario> -p ordens_servico > backup-AAAA-MM-DD.sql
-mysql -u <usuario> -p ordens_servico < backup-AAAA-MM-DD.sql   # restaura por cima: confira o banco alvo antes
+# usuário numa variável de ambiente temporária; a senha o próprio
+# cliente pede no prompt (-p sem valor), sem eco e sem ir para o histórico
+read -r -p 'Usuário do MySQL: ' DB_USER
+export DB_USER
+mysqldump -u "$DB_USER" -p ordens_servico > backup-AAAA-MM-DD.sql
+mysql -u "$DB_USER" -p ordens_servico < backup-AAAA-MM-DD.sql   # restaura por cima: confira o banco alvo antes
+unset DB_USER
 ```
 
 Antes de qualquer atualização de estrutura: backup, teste do script numa
