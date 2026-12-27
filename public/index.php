@@ -42,7 +42,7 @@ require __DIR__ . '/_topo.php';
 <?php endif; ?>
 
 <?php if ($paradas): ?>
-<h2>⏸️ Paradas há <?= Ordens::DIAS_PARADA_ALERTA ?>+ dias no mesmo status (<?= count($paradas) ?>)</h2>
+<h2>⏸️ Paradas além do prazo da etapa (<?= count($paradas) ?>)</h2>
 <table>
     <tr><th>#</th><th>Cliente</th><th>Equipamento</th><th>Status</th><th>Parada há</th><th></th></tr>
     <?php foreach ($paradas as $o): ?>
@@ -51,7 +51,7 @@ require __DIR__ . '/_topo.php';
         <td><strong><?= e($o['cliente']) ?></strong><br><small><?= e($o['telefone'] ?? '') ?></small></td>
         <td><?= e($o['equipamento']) ?></td>
         <td><span class="selo <?= e($o['status']) ?>"><?= e(Ordens::STATUS[$o['status']]) ?></span></td>
-        <td class="atrasada"><?= (int) $o['dias_parada'] ?> dias</td>
+        <td class="atrasada"><?= (int) $o['dias_parada'] ?> dias (prazo: <?= Ordens::prazoParada($o['status']) ?>)</td>
         <td><a class="botao pequeno" href="ordem.php?id=<?= (int) $o['id'] ?>">Abrir</a></td>
     </tr>
     <?php endforeach; ?>

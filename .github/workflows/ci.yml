@@ -23,6 +23,8 @@ jobs:
         run: |
           find . -name '*.php' -not -name 'config.php' -print0 |
             xargs -0 -n1 php -l
+      - name: Testes de unidade do alerta de parada por etapa
+        run: php tests/parada_por_etapa.php
 
   schema:
     name: Importa database.sql no MariaDB 10.11
@@ -39,9 +41,19 @@ jobs:
           --health-interval=5s --health-timeout=3s --health-retries=20
     steps:
       - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
       - name: Importar schema e exemplos (duas vezes, sem duplicar)
         run: |
           mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS ordens_servico CHARACTER SET utf8mb4;"
           mysql -h 127.0.0.1 -uroot -proot -D ordens_servico < database.sql
           mysql -h 127.0.0.1 -uroot -proot -D ordens_servico < database.sql
           mysql -h 127.0.0.1 -uroot -proot -N -e "SHOW TABLES FROM ordens_servico;"
+      - name: Testes de integração do alerta de parada por etapa
+        env:
+          OS_TEST_DSN: 'mysql:host=127.0.0.1;dbname=ordens_servico;charset=utf8mb4'
+          OS_TEST_USER: root
+          OS_TEST_PASS: root
+        run: php tests/parada_por_etapa.php

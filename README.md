@@ -32,9 +32,13 @@ Capturas reais do sistema rodando localmente, com os dados fictícios de exemplo
 - Orçamento obrigatório antes de pedir aprovação; valor final pode ser
   ajustado na retirada (desconto, peça mais barata que o previsto)
 - Previsão de entrega com alerta de atrasada no painel e na lista
-- Alerta de ordem parada: aberta há 2+ dias no mesmo status, contando
-  desde a última troca registrada no histórico (não desde a entrada do
-  aparelho), com seção no painel, coluna na lista e filtro "só paradas"
+- Alerta de ordem parada com prazo por etapa: recebida 1 dia, em
+  análise 2, aguardando aprovação 5, em reparo 3 e pronta 7 — quem
+  espera o cliente pode esperar mais do que um reparo travado. O tempo
+  conta desde a última troca registrada no histórico (não desde a
+  entrada do aparelho), com seção no painel, coluna na lista e filtro
+  "só paradas". Os prazos ficam em `DIAS_PARADA_POR_STATUS`, em
+  `src/Ordens.php`
 - Garantia calculada a partir da entrega: a ordem entregue mostra até
   quando vale e se ainda está na garantia
 - Histórico completo de cada ordem: cada troca de status fica gravada
@@ -111,8 +115,11 @@ Leitura do diagrama: a cardinalidade foi conferida no `database.sql` — FK marc
 - **Orçamento antes da aprovação**: não pede aprovação do cliente sem
   valor; o valor final pode ser ajustado na retirada.
 - **Atrasada × parada**: atrasada é previsão de entrega vencida; parada é
-  2+ dias no mesmo status, contando da última troca no histórico (não da
-  entrada do aparelho). As duas aparecem no painel e como filtro.
+  tempo demais na mesma etapa, contando da última troca no histórico
+  (não da entrada do aparelho), com prazo diferente por etapa —
+  aguardando aprovação (5 dias) espera mais do que em reparo (3 dias),
+  porque quem demora ali é o cliente, não a loja. As duas aparecem no
+  painel e como filtro.
 - **Garantia**: contada da entrega (`entregue_em + garantia_dias`); a
   ordem entregue mostra até quando vale. Exemplo: entregue em 10/12 com
   90 dias de garantia cobre até 10/03 do ano seguinte.

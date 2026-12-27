@@ -20,10 +20,20 @@ class Ordens
         'cancelada'            => 'Cancelada',
     ];
 
-    // Ordem aberta sem mudar de status há este tanto de dias entra no
-    // alerta de parada: é o tempo desde a última troca no histórico,
-    // não desde a entrada do aparelho.
-    public const DIAS_PARADA_ALERTA = 2;
+    // Prazo de parada por etapa, em dias: ordem aberta sem mudar de
+    // status além do prazo da etapa atual entra no alerta de parada.
+    // O tempo conta desde a última troca registrada no histórico, não
+    // desde a entrada do aparelho. Cada etapa tem seu ritmo: aguardando
+    // aprovação depende do cliente e pode esperar mais; reparo parado
+    // é a loja que travou, então alerta antes. Ajuste aqui se a
+    // assistência trabalhar com outros prazos.
+    public const DIAS_PARADA_POR_STATUS = [
+        'recebida'             => 1,
+        'em_analise'           => 2,
+        'aguardando_aprovacao' => 5,
+        'em_reparo'            => 3,
+        'pronta'               => 7,
+    ];
 
     private const TRANSICOES = [
         'recebida'             => ['em_analise', 'cancelada'],
@@ -71,9 +81,7 @@ class Ordens
                         AND o.status NOT IN ('entregue', 'cancelada')";
         }
         if ($soParadas) {
-            $where[] = "o.status NOT IN ('entregue', 'cancelada')
-                        AND DATEDIFF(CURDATE(), DATE(COALESCE(h.ultima_mudanca, o.criado_em))) >= "
-                     . self::DIAS_PARADA_ALERTA;
+            $where[] = self::condicaoParadaSql();
         }
         if ($busca !== '') {
             $termo = '%' . escaparLike($busca) . '%';
@@ -120,18 +128,40 @@ class Ordens
               LEFT JOIN (SELECT ordem_id, MAX(criado_em) AS ultima_mudanca
                            FROM ordem_historico GROUP BY ordem_id) h
                 ON h.ordem_id = o.id
-              WHERE o.status NOT IN ('entregue', 'cancelada')
-                AND DATEDIFF(CURDATE(), DATE(COALESCE(h.ultima_mudanca, o.criado_em))) >= "
-            . self::DIAS_PARADA_ALERTA
+              WHERE " . self::condicaoParadaSql()
         )->fetchColumn();
         return $resumo;
     }
 
-    /** Ordem aberta parada há dias demais no mesmo status? */
+    /** Prazo de parada da etapa, em dias; null para etapa encerrada. */
+    public static function prazoParada(string $status): ?int
+    {
+        return self::DIAS_PARADA_POR_STATUS[$status] ?? null;
+    }
+
+    /** Ordem aberta parada há dias demais na etapa atual? */
     public static function parada(array $ordem): bool
     {
-        return !in_array($ordem['status'], ['entregue', 'cancelada'], true)
-            && (int) ($ordem['dias_parada'] ?? 0) >= self::DIAS_PARADA_ALERTA;
+        $prazo = self::prazoParada((string) ($ordem['status'] ?? ''));
+        return $prazo !== null
+            && (int) ($ordem['dias_parada'] ?? 0) >= $prazo;
+    }
+
+    /**
+     * Condição SQL do alerta de parada, com o prazo de cada etapa.
+     * Os valores vêm só da constante acima (inteiros do próprio código,
+     * nunca de entrada do usuário), por isso entram direto no SQL.
+     * Espera os aliases o (ordens) e h (última mudança do histórico).
+     */
+    private static function condicaoParadaSql(): string
+    {
+        $casos = '';
+        foreach (self::DIAS_PARADA_POR_STATUS as $status => $dias) {
+            $casos .= " WHEN '" . $status . "' THEN " . (int) $dias;
+        }
+        return "o.status IN ('" . implode("', '", array_keys(self::DIAS_PARADA_POR_STATUS)) . "')
+                AND DATEDIFF(CURDATE(), DATE(COALESCE(h.ultima_mudanca, o.criado_em)))
+                    >= CASE o.status" . $casos . ' END';
     }
 
     public function criar(array $dados, ?string $usuario = null): int

@@ -38,7 +38,7 @@ require __DIR__ . '/_topo.php';
     </label>
     <label class="campo-check">
         <input type="checkbox" name="paradas" value="1" <?= $soParadas ? 'checked' : '' ?>>
-        Só paradas (<?= Ordens::DIAS_PARADA_ALERTA ?>+ dias no mesmo status)
+        Só paradas (além do prazo da etapa)
     </label>
     <button class="botao secundario" type="submit">Filtrar</button>
     <a class="botao" href="ordem_form.php">+ Nova ordem</a>
