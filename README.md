@@ -97,27 +97,9 @@ database.sql    tabelas + exemplos
 
 ## Modelagem do banco
 
-```mermaid
-erDiagram
-    ORDENS ||--o{ ORDEM_HISTORICO : "troca de status"
-    USUARIOS { int id PK
-        string email UK
-        string senha }
-    ORDENS { int id PK
-        string cliente
-        string equipamento
-        decimal orcamento
-        decimal valor_final
-        string status
-        date previsao
-        int garantia_dias
-        datetime entregue_em }
-    ORDEM_HISTORICO { int id PK
-        int ordem_id FK
-        string status_anterior
-        string status_novo
-        string usuario }
-```
+![Diagrama entidade-relacionamento das ordens de serviço: cada registro de histórico pertence a exatamente uma ordem e uma ordem pode ter zero ou muitos registros; o campo usuario do histórico é texto livre que pode ser NULL, não é chave estrangeira; usuarios é tabela isolada, só de login.](docs/diagrams/modelo-de-dados.svg)
+
+Leitura do diagrama: a cardinalidade foi conferida no `database.sql` — FK marcada `NULL` é opcional (0..1) e campo sem marca é `NOT NULL`. O quadro inferior separa o que o **banco** garante (FK, `CHECK`, trigger, `ENUM`) do que a **aplicação** garante (regra no PHP). Fonte editável (Mermaid): [docs/diagrams/modelo-de-dados.mmd](docs/diagrams/modelo-de-dados.mmd).
 
 ## Regras de negócio e exemplo
 

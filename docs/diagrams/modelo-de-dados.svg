@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1054" width="1080" height="1054" role="img" aria-labelledby="t d">
+<title id="t">Ordens de serviço — modelo de dados</title><desc id="d">Diagrama entidade-relacionamento das ordens de serviço: cada registro de histórico pertence a exatamente uma ordem e uma ordem pode ter zero ou muitos registros; o campo usuario do histórico é texto livre que pode ser NULL, não é chave estrangeira; usuarios é tabela isolada, só de login.</desc>
+<style>
+  .bg{fill:#f6f8fb} .card{fill:#ffffff;stroke:#c3cede;stroke-width:1.5}
+  .group{fill:#eef3f9;stroke:#b9c8dc;stroke-width:1.5;stroke-dasharray:7 5}
+  .title{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:30px;font-weight:700;fill:#0f2233}
+  .subtitle{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16.5px;font-weight:400;fill:#486581}
+  .head{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:700;fill:#ffffff}
+  .headsub{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;font-weight:400;fill:#dbeafe}
+  .field{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:400;fill:#16324a}
+  .ftype{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px;font-weight:400;fill:#627d98}
+  .tag{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#0b6e6e}
+  .null{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#b45309}
+  .rowline{stroke:#e6edf5;stroke-width:1}
+  .rel{fill:none;stroke:#33506e;stroke-width:2.2}
+  .relapp{fill:none;stroke:#b45309;stroke-width:2.2;stroke-dasharray:8 6}
+  .card-n{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:700;fill:#0f2233}
+  .chip{fill:#ffffff;stroke:#b9c8dc;stroke-width:1.2}
+  .chiptxt{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14.5px;font-weight:600;fill:#243b53}
+  .notehead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16.5px;font-weight:700;fill:#0f2233}
+  .note{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15.5px;font-weight:400;fill:#334e68}
+  .boxhead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:17.5px;font-weight:700;fill:#0f2233}
+  .boxline{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:400;fill:#334e68}
+  .boxmono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:400;fill:#334e68}
+  .grouplabel{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:700;fill:#33506e}
+  .arrow{fill:#33506e} .arrowapp{fill:#b45309}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#0b1420} .card{fill:#122033;stroke:#33506e}
+    .group{fill:#0e1a2b;stroke:#33506e}
+    .title{fill:#eaf2fb} .subtitle{fill:#9fb3c8}
+    .field{fill:#dbeafe} .ftype{fill:#8aa5bd} .tag{fill:#5eead4} .null{fill:#fbbf24}
+    .rowline{stroke:#1e344d} .rel{stroke:#9fb3c8} .relapp{stroke:#f59e0b}
+    .card-n{fill:#eaf2fb} .chip{fill:#122033;stroke:#33506e} .chiptxt{fill:#dbeafe}
+    .notehead{fill:#eaf2fb} .note{fill:#b8cadd}
+    .boxhead{fill:#eaf2fb} .boxline{fill:#b8cadd} .boxmono{fill:#b8cadd}
+    .grouplabel{fill:#9fb3c8} .arrow{fill:#9fb3c8} .arrowapp{fill:#f59e0b}
+  }
+</style>
+<rect class="bg" x="0" y="0" width="1080" height="1054" rx="18"/>
+<text class="title" x="40" y="48" text-anchor="start">Ordens de serviço — modelo de dados</text>
+<text class="subtitle" x="40" y="78" text-anchor="start">MySQL/MariaDB · InnoDB · database.sql  ·  campo sem marca = NOT NULL  ·  NULL = aceita nulo</text>
+<line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
+<polyline class="rel" points="456,214 624,214"/>
+<circle cx="456" cy="214" r="4.5" class="arrow"/>
+<circle cx="624" cy="214" r="4.5" class="arrow"/>
+<rect class="card" x="36" y="128" width="420" height="465" rx="14"/>
+<path d="M36 142 a14 14 0 0 1 14 -14 h392 a14 14 0 0 1 14 14 v32 h-420 z" fill="#6d28d9"/>
+<text class="head" x="54" y="158" text-anchor="start">ordens</text>
+<text class="headsub" x="440" y="157" text-anchor="end">aparelho do cliente</text>
+<text class="field" x="54" y="196" text-anchor="start">id</text>
+<text class="ftype" x="440" y="196" text-anchor="end">int  PK</text>
+<line x1="50" y1="204" x2="442" y2="204" class="rowline"/>
+<text class="field" x="54" y="223" text-anchor="start">cliente</text>
+<text class="ftype" x="440" y="223" text-anchor="end">varchar</text>
+<line x1="50" y1="231" x2="442" y2="231" class="rowline"/>
+<text class="field" x="54" y="250" text-anchor="start">telefone</text>
+<text class="ftype" x="376" y="250" text-anchor="end">varchar</text>
+<text class="null" x="440" y="250" text-anchor="end">NULL</text>
+<line x1="50" y1="258" x2="442" y2="258" class="rowline"/>
+<text class="field" x="54" y="277" text-anchor="start">equipamento</text>
+<text class="ftype" x="440" y="277" text-anchor="end">varchar</text>
+<line x1="50" y1="285" x2="442" y2="285" class="rowline"/>
+<text class="field" x="54" y="304" text-anchor="start">defeito</text>
+<text class="ftype" x="440" y="304" text-anchor="end">varchar</text>
+<line x1="50" y1="312" x2="442" y2="312" class="rowline"/>
+<text class="field" x="54" y="331" text-anchor="start">diagnostico</text>
+<text class="ftype" x="376" y="331" text-anchor="end">varchar</text>
+<text class="null" x="440" y="331" text-anchor="end">NULL</text>
+<line x1="50" y1="339" x2="442" y2="339" class="rowline"/>
+<text class="field" x="54" y="358" text-anchor="start">orcamento</text>
+<text class="ftype" x="376" y="358" text-anchor="end">decimal</text>
+<text class="null" x="440" y="358" text-anchor="end">NULL</text>
+<line x1="50" y1="366" x2="442" y2="366" class="rowline"/>
+<text class="field" x="54" y="385" text-anchor="start">valor_final</text>
+<text class="ftype" x="376" y="385" text-anchor="end">decimal</text>
+<text class="null" x="440" y="385" text-anchor="end">NULL</text>
+<line x1="50" y1="393" x2="442" y2="393" class="rowline"/>
+<text class="field" x="54" y="412" text-anchor="start">status</text>
+<text class="ftype" x="440" y="412" text-anchor="end">enum</text>
+<line x1="50" y1="420" x2="442" y2="420" class="rowline"/>
+<text class="field" x="54" y="439" text-anchor="start">previsao</text>
+<text class="ftype" x="376" y="439" text-anchor="end">date</text>
+<text class="null" x="440" y="439" text-anchor="end">NULL</text>
+<line x1="50" y1="447" x2="442" y2="447" class="rowline"/>
+<text class="field" x="54" y="466" text-anchor="start">garantia_dias</text>
+<text class="ftype" x="440" y="466" text-anchor="end">int</text>
+<line x1="50" y1="474" x2="442" y2="474" class="rowline"/>
+<text class="field" x="54" y="493" text-anchor="start">observacao</text>
+<text class="ftype" x="376" y="493" text-anchor="end">varchar</text>
+<text class="null" x="440" y="493" text-anchor="end">NULL</text>
+<line x1="50" y1="501" x2="442" y2="501" class="rowline"/>
+<text class="field" x="54" y="520" text-anchor="start">motivo_cancelamento</text>
+<text class="ftype" x="376" y="520" text-anchor="end">varchar</text>
+<text class="null" x="440" y="520" text-anchor="end">NULL</text>
+<line x1="50" y1="528" x2="442" y2="528" class="rowline"/>
+<text class="field" x="54" y="547" text-anchor="start">criado_em</text>
+<text class="ftype" x="440" y="547" text-anchor="end">datetime</text>
+<line x1="50" y1="555" x2="442" y2="555" class="rowline"/>
+<text class="field" x="54" y="574" text-anchor="start">entregue_em</text>
+<text class="ftype" x="376" y="574" text-anchor="end">datetime</text>
+<text class="null" x="440" y="574" text-anchor="end">NULL</text>
+<rect class="card" x="624" y="128" width="420" height="249" rx="14"/>
+<path d="M624 142 a14 14 0 0 1 14 -14 h392 a14 14 0 0 1 14 14 v32 h-420 z" fill="#6d28d9"/>
+<text class="head" x="642" y="158" text-anchor="start">ordem_historico</text>
+<text class="headsub" x="1028" y="157" text-anchor="end">trocas de status</text>
+<text class="field" x="642" y="196" text-anchor="start">id</text>
+<text class="ftype" x="1028" y="196" text-anchor="end">int  PK</text>
+<line x1="638" y1="204" x2="1030" y2="204" class="rowline"/>
+<text class="field" x="642" y="223" text-anchor="start">ordem_id</text>
+<text class="ftype" x="1028" y="223" text-anchor="end">int  FK</text>
+<line x1="638" y1="231" x2="1030" y2="231" class="rowline"/>
+<text class="field" x="642" y="250" text-anchor="start">status_anterior</text>
+<text class="ftype" x="964" y="250" text-anchor="end">varchar</text>
+<text class="null" x="1028" y="250" text-anchor="end">NULL</text>
+<line x1="638" y1="258" x2="1030" y2="258" class="rowline"/>
+<text class="field" x="642" y="277" text-anchor="start">status_novo</text>
+<text class="ftype" x="1028" y="277" text-anchor="end">varchar</text>
+<line x1="638" y1="285" x2="1030" y2="285" class="rowline"/>
+<text class="field" x="642" y="304" text-anchor="start">detalhe</text>
+<text class="ftype" x="964" y="304" text-anchor="end">varchar</text>
+<text class="null" x="1028" y="304" text-anchor="end">NULL</text>
+<line x1="638" y1="312" x2="1030" y2="312" class="rowline"/>
+<text class="field" x="642" y="331" text-anchor="start">usuario</text>
+<text class="ftype" x="964" y="331" text-anchor="end">varchar</text>
+<text class="null" x="1028" y="331" text-anchor="end">NULL</text>
+<line x1="638" y1="339" x2="1030" y2="339" class="rowline"/>
+<text class="field" x="642" y="358" text-anchor="start">criado_em</text>
+<text class="ftype" x="1028" y="358" text-anchor="end">datetime</text>
+<rect class="card" x="36" y="677" width="420" height="168" rx="14"/>
+<path d="M36 691 a14 14 0 0 1 14 -14 h392 a14 14 0 0 1 14 14 v32 h-420 z" fill="#6d28d9"/>
+<text class="head" x="54" y="707" text-anchor="start">usuarios</text>
+<text class="headsub" x="440" y="706" text-anchor="end">login · sem FK</text>
+<text class="field" x="54" y="745" text-anchor="start">id</text>
+<text class="ftype" x="440" y="745" text-anchor="end">int  PK</text>
+<line x1="50" y1="753" x2="442" y2="753" class="rowline"/>
+<text class="field" x="54" y="772" text-anchor="start">nome</text>
+<text class="ftype" x="440" y="772" text-anchor="end">varchar</text>
+<line x1="50" y1="780" x2="442" y2="780" class="rowline"/>
+<text class="field" x="54" y="799" text-anchor="start">email</text>
+<text class="ftype" x="440" y="799" text-anchor="end">varchar  UK</text>
+<line x1="50" y1="807" x2="442" y2="807" class="rowline"/>
+<text class="field" x="54" y="826" text-anchor="start">senha</text>
+<text class="ftype" x="440" y="826" text-anchor="end">varchar</text>
+<rect class="chip" x="462" y="198" width="157" height="32" rx="16"/>
+<text class="chiptxt" x="540" y="219" text-anchor="middle">ordem_id · CASCADE</text>
+<text class="card-n" x="480" y="188" text-anchor="middle">1</text>
+<text class="card-n" x="600" y="188" text-anchor="middle">0..N</text>
+<rect class="card" x="40" y="885" width="1000" height="133" rx="14"/>
+<line x1="540" y1="901" x2="540" y2="1002" class="rowline"/>
+<text class="notehead" x="64" y="921" text-anchor="start">O banco garante (database.sql)</text>
+<text class="notehead" x="564" y="921" text-anchor="start">A aplicação garante (PHP)</text>
+<text class="note" x="64" y="951" text-anchor="start">• ordem_id NOT NULL · ON DELETE CASCADE</text>
+<text class="note" x="64" y="976" text-anchor="start">• status ENUM com 7 valores</text>
+<text class="note" x="64" y="1001" text-anchor="start">• historico.usuario é texto NULL, sem FK</text>
+<text class="note" x="564" y="951" text-anchor="start">• fluxo sem pular etapa; cancelar exige motivo</text>
+<text class="note" x="564" y="976" text-anchor="start">• aprovação só com orçamento informado</text>
+<text class="note" x="564" y="1001" text-anchor="start">• garantia = entregue_em + garantia_dias</text>
+</svg>
