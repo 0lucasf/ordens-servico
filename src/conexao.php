@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/seguranca.php';
+
 function conectar(): PDO
 {
     static $pdo = null;
@@ -14,6 +16,7 @@ function conectar(): PDO
         );
     }
     $cfg = require $arquivo;
+    exigirSenhaBancoSegura((string) ($cfg['senha'] ?? ''));
 
     $pdo = new PDO(
         "mysql:host={$cfg['host']};dbname={$cfg['banco']};charset=utf8mb4",
@@ -105,10 +108,12 @@ function pegarRecado(): ?string
 
 function iniciarSessao(): void
 {
+    enviarHeadersSeguranca();
     if (session_status() === PHP_SESSION_NONE) {
         session_start([
             'cookie_httponly' => true,
             'cookie_samesite' => 'Lax',
+            'cookie_secure'   => requisicaoHttps(),
         ]);
     }
 }

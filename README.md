@@ -127,6 +127,23 @@ Leitura do diagrama: a cardinalidade foi conferida no `database.sql` — FK marc
 
 ## Segurança e erros
 
+- **Login com limite de tentativas:** 10 falhas em 15 minutos para o
+  mesmo par conta + IP bloqueiam novas tentativas até a janela passar
+  (HTTP 429 com `Retry-After`); acerto limpa o contador e o bloqueio
+  não se estende sozinho. O contador fica num arquivo no diretório
+  temporário do servidor — em hospedagem com vários servidores, o
+  limite vale por servidor.
+- **Headers de segurança** em todas as páginas: CSP (`script-src`
+  só do próprio site), `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, `Permissions-Policy` e HSTS quando a requisição
+  já é HTTPS (o cookie de sessão também ganha `Secure` em HTTPS).
+- **Credencial de demonstração só em localhost:** a conta de exemplo
+  do `database.sql` e a senha de banco padrão (vazia ou `masterkey`)
+  são recusadas fora de localhost. Para publicar, troque a senha do
+  usuário no banco e a do banco no `config.php`; para uma demonstração
+  pública consciente, declare `'permitir_credencial_demo' => true`
+  no `config.php`.
+
 - Login com `password_verify` sobre hash bcrypt; a senha de exemplo do
   `database.sql` é pública de propósito (dado fictício de estudo) e
   **precisa ser trocada** antes de qualquer uso real.

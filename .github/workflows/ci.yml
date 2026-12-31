@@ -23,6 +23,8 @@ jobs:
         run: |
           find . -name '*.php' -not -name 'config.php' -print0 |
             xargs -0 -n1 php -l
+      - name: Testes de segurança (login, headers, demo)
+        run: php tests/seguranca.php
       - name: Testes de unidade do alerta de parada por etapa
         run: php tests/parada_por_etapa.php
 
