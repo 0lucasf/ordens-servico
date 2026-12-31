@@ -27,7 +27,7 @@ jobs:
         run: php tests/parada_por_etapa.php
 
   schema:
-    name: Importa database.sql no MariaDB 10.11
+    name: MariaDB 10.11 real (schema, integração, backup/restauração)
     runs-on: ubuntu-latest
     services:
       mariadb:
@@ -57,3 +57,23 @@ jobs:
           OS_TEST_USER: root
           OS_TEST_PASS: root
         run: php tests/parada_por_etapa.php
+
+      - name: Testes de integração contra o MariaDB real
+        env:
+          TEST_DSN: 'mysql:host=127.0.0.1;dbname=ordens_servico;charset=utf8mb4'
+          TEST_USER: root
+          TEST_PASS: root
+        run: php tests/integracao.php
+      - name: Backup com mysqldump e restauração em banco novo
+        run: |
+          for t in $(mysql -h 127.0.0.1 -uroot -proot -N -e "SHOW TABLES FROM ordens_servico"); do
+            echo "$t $(mysql -h 127.0.0.1 -uroot -proot -N -e "SELECT COUNT(*) FROM ordens_servico.$t")"
+          done > /tmp/antes.txt
+          mysqldump -h 127.0.0.1 -uroot -proot ordens_servico > /tmp/backup.sql
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE ordens_servico_restaurado CHARACTER SET utf8mb4;"
+          mysql -h 127.0.0.1 -uroot -proot ordens_servico_restaurado < /tmp/backup.sql
+          for t in $(mysql -h 127.0.0.1 -uroot -proot -N -e "SHOW TABLES FROM ordens_servico_restaurado"); do
+            echo "$t $(mysql -h 127.0.0.1 -uroot -proot -N -e "SELECT COUNT(*) FROM ordens_servico_restaurado.$t")"
+          done > /tmp/depois.txt
+          diff /tmp/antes.txt /tmp/depois.txt
+          cat /tmp/depois.txt

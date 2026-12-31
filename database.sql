@@ -36,7 +36,9 @@ CREATE TABLE IF NOT EXISTS ordens (
     observacao VARCHAR(255) NULL,
     motivo_cancelamento VARCHAR(255) NULL,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    entregue_em DATETIME NULL
+    entregue_em DATETIME NULL,
+    CONSTRAINT ck_ordem_orcamento CHECK (orcamento IS NULL OR orcamento >= 0),
+    CONSTRAINT ck_ordem_valor_final CHECK (valor_final IS NULL OR valor_final >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS ordem_historico (
