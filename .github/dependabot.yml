@@ -1,0 +1,10 @@
+# Verificação periódica de dependências (saneamento 31/12/2026).
+# Cada atualização chega como pull request e só entra após revisão e CI
+# verde — nada é mesclado automaticamente.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    labels: [dependencies, ci]
