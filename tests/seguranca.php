@@ -90,5 +90,16 @@ try {
 }
 caso('banco local ou com senha própria sobe normalmente', !$recusou);
 
+// Erro interno: página genérica, sem vazar detalhe da exceção.
+caso('página de erro interno é genérica e em português',
+    str_contains(paginaErroInterno(), 'Algo deu errado')
+    && str_contains(paginaErroInterno(), 'lang="pt-BR"'));
+ob_start();
+tratarErroInterno(new RuntimeException('segredo-que-nao-pode-vazar'));
+$saidaErro = (string) ob_get_clean();
+caso('handler de erro não mostra a mensagem da exceção',
+    str_contains($saidaErro, 'Algo deu errado')
+    && !str_contains($saidaErro, 'segredo-que-nao-pode-vazar'));
+
 echo "\n$total casos, $falhas falhas\n";
 exit($falhas === 0 ? 0 : 1);

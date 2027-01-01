@@ -111,3 +111,21 @@ small { color: #5a6675; }
     padding: 9px 14px; margin-bottom: 8px;
 }
 .historico .quando { color: #5a6675; font-size: 13px; margin-top: 2px; }
+
+/* Acessibilidade e celular: foco visível para quem navega por
+   teclado e tabela larga rolando na horizontal em vez de
+   estourar a largura da tela. */
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+    outline: 3px solid #e07b24;
+    outline-offset: 2px;
+}
+@media (max-width: 640px) {
+    table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    th, td { white-space: nowrap; }
+    .detalhe dl { grid-template-columns: 1fr; }
+}

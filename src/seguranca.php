@@ -41,6 +41,7 @@ function enviarHeadersSeguranca(): void
     if (PHP_SAPI === 'cli' || headers_sent()) {
         return;
     }
+    header_remove('X-Powered-By');
     // script-src só do próprio site: nada de script inline (os
     // poucos que existiam viraram arquivo em assets/). O
     // style-src mantém 'unsafe-inline' pelos atributos style=
@@ -284,4 +285,45 @@ function registrarSucessoLogin(
         unset($dados[$chave]);
         return ['dados' => podarTentativasLogin($dados, $agora), 'retorno' => null];
     }, $arquivo);
+}
+
+/**
+ * Página genérica de erro interno. Banco fora do ar, config.php
+ * ausente ou qualquer exceção não tratada viram esta página com
+ * HTTP 500 — nunca stack trace na tela (que vaza caminho do
+ * servidor e até argumentos, como a senha digitada no login,
+ * quando display_errors está ligado). O detalhe vai só para o
+ * log do servidor, sem trace.
+ */
+function paginaErroInterno(): string
+{
+    return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
+        . '<title>Algo deu errado</title></head>'
+        . '<body style="font-family:system-ui,Arial,sans-serif;margin:40px auto;'
+        . 'max-width:520px;padding:0 16px;color:#1d2b29">'
+        . '<h1>Algo deu errado</h1>'
+        . '<p>Não foi possível concluir agora. Tente de novo em alguns '
+        . 'instantes; se continuar, avise quem cuida do sistema.</p>'
+        . '<p><a href="index.php">Voltar ao início</a></p>'
+        . '</body></html>';
+}
+
+function tratarErroInterno(Throwable $e): void
+{
+    error_log('erro interno: ' . $e::class . ' em ' . $e->getFile()
+        . ':' . $e->getLine() . ' - ' . $e->getMessage());
+    if (PHP_SAPI !== 'cli' && !headers_sent()) {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        http_response_code(500);
+        enviarHeadersSeguranca();
+        header('Content-Type: text/html; charset=UTF-8');
+    }
+    echo paginaErroInterno();
+}
+
+if (PHP_SAPI !== 'cli') {
+    set_exception_handler('tratarErroInterno');
 }
