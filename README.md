@@ -212,6 +212,13 @@ O alerta de parada por etapa tem suíte própria em
 `tests/parada_por_etapa.php` (34 casos, unidade + integração), também
 rodada no CI contra o MariaDB.
 
+Há ainda a suíte de segurança de login em `tests/seguranca.php`
+(17 casos, sem banco): limite de tentativas por conta + IP,
+credencial de demonstração só em localhost e senha de banco
+padrão recusada fora de localhost. Ela roda no CI em PHP 8.2 e
+8.3 (`php tests/seguranca.php` para rodar local). Somando as
+suítes, o projeto tem 68 casos de teste.
+
 ## Licença e autoria
 
 Feito por Lucas França como projeto de estudo/portfólio. Licença MIT —
